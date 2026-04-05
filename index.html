@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>歯科技工 工程管理表</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic UI",sans-serif;font-size:14px;background:#f5f5f3;color:#1a1a1a;}
+@media print{
+  .screen-only{display:none!important;}
+  body{background:#fff;}
+  .bar,.pill,.status-dot,.visit-badge-cell{-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+}
+/* ─── レイアウト ─── */
+.page{max-width:1400px;margin:0 auto;padding:0.75rem 0.75rem 2rem;}
+.header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:0.75rem;padding-bottom:0.75rem;border-bottom:0.5px solid #ddd;}
+.header h1{font-size:16px;font-weight:500;color:#1a1a1a;white-space:nowrap;}
+/* ─── ツールバー ─── */
+.toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:0.6rem;}
+.toolbar input[type=month],.toolbar select{font-size:12px;padding:5px 8px;border-radius:8px;border:0.5px solid #ccc;background:#fff;color:#1a1a1a;max-width:140px;}
+.toolbar button{font-size:12px;padding:5px 11px;border-radius:8px;border:0.5px solid #ccc;background:#fff;color:#1a1a1a;cursor:pointer;white-space:nowrap;}
+.toolbar button:hover{background:#f0f0ee;}
+.btn-add{background:#E6F1FB!important;color:#185FA5!important;border-color:#B5D4F4!important;}
+.btn-excel{background:#EAF3DE!important;color:#3B6D11!important;border-color:#C0DD97!important;}
+.btn-print{background:#F1EFE8!important;color:#5F5E5A!important;border-color:#D3D1C7!important;}
+.btn-toggle.active{background:#FAEEDA!important;color:#854F0B!important;border-color:#FAC775!important;}
+.btn-visit-f.active{background:#EEEDFE!important;color:#534AB7!important;border-color:#AFA9EC!important;}
+/* ─── 凡例 ─── */
+.legend{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:0.6rem;align-items:center;}
+.leg{display:flex;align-items:center;gap:4px;font-size:11px;color:#666;}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.hint{font-size:10px;color:#999;margin-left:4px;}
+/* ─── サマリー ─── */
+.summary-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:0.6rem;padding-bottom:2px;}
+.summary-bar{display:flex;gap:6px;width:max-content;}
+.s-card{background:#fff;border:0.5px solid #e5e5e5;border-radius:8px;padding:6px 12px;font-size:10px;color:#888;display:flex;flex-direction:column;gap:2px;min-width:64px;}
+.s-card strong{font-size:18px;font-weight:500;color:#1a1a1a;}
+/* ─── アラートパネル ─── */
+.alert-section{margin-bottom:0.5rem;background:#FCEBEB;border:0.5px solid #F7C1C1;border-radius:10px;padding:8px 12px;}
+.alert-title{font-size:11px;font-weight:500;color:#A32D2D;margin-bottom:5px;}
+.alert-row{display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:0.5px solid #F7C1C1;font-size:11px;flex-wrap:wrap;}
+.alert-row:last-child{border-bottom:none;}
+.visit-alert-section{margin-bottom:0.5rem;background:#EEEDFE;border:0.5px solid #CECBF6;border-radius:10px;padding:8px 12px;}
+.visit-alert-title{font-size:11px;font-weight:500;color:#3C3489;margin-bottom:5px;}
+.visit-alert-row{display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:0.5px solid #CECBF6;font-size:11px;flex-wrap:wrap;}
+.visit-alert-row:last-child{border-bottom:none;}
+.days-badge{display:inline-block;font-size:10px;font-weight:500;padding:2px 8px;border-radius:10px;min-width:54px;text-align:center;white-space:nowrap;}
+.time-chip{font-size:10px;color:#888;}
+.visit-badge-sm{display:inline-flex;align-items:center;font-size:9px;font-weight:500;padding:1px 6px;border-radius:10px;background:#EEEDFE;color:#3C3489;}
+/* ─── テーブル ─── */
+.tbl-outer{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:0.5px solid #ddd;background:#fff;}
+table{width:100%;border-collapse:collapse;font-size:11px;min-width:800px;}
+thead th{background:#f8f8f6;padding:5px 6px;text-align:left;border-bottom:0.5px solid #ddd;font-weight:500;color:#888;white-space:nowrap;position:sticky;top:0;z-index:2;}
+thead th:nth-child(1){position:sticky;left:0;z-index:3;background:#f8f8f6;}
+thead th:nth-child(2){position:sticky;left:92px;z-index:3;background:#f8f8f6;border-right:0.5px solid #ccc;}
+thead th.dc{text-align:center;padding:3px 1px;min-width:20px;width:20px;font-size:9px;}
+tbody tr{border-bottom:0.5px solid #eeeeec;}
+tbody tr:hover{background:#f8f8f6;}
+td{padding:4px 6px;vertical-align:middle;white-space:nowrap;}
+td:nth-child(1){position:sticky;left:0;z-index:1;background:#fff;}
+td:nth-child(2){position:sticky;left:92px;z-index:1;background:#fff;border-right:0.5px solid #e0e0e0;}
+tbody tr:hover td:nth-child(1),tbody tr:hover td:nth-child(2){background:#f8f8f6;}
+td.dc{padding:1px;}
+.bar{height:12px;border-radius:2px;}
+.pill{display:inline-block;font-size:9px;padding:1px 6px;border-radius:20px;font-weight:500;}
+.pc{background:#E6F1FB;color:#185FA5;}
+.pb{background:#FAEEDA;color:#854F0B;}
+.pd{background:#FAECE7;color:#993C1D;}
+.pi{background:#FBEAF0;color:#993356;}
+.po{background:#F1EFE8;color:#5F5E5A;}
+.status-dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:2px;}
+.del-btn{background:none;border:none;cursor:pointer;color:#aaa;font-size:13px;padding:1px 4px;}
+.del-btn:hover{color:#E24B4A;}
+.sec-hd td{background:#f4f4f2!important;font-size:10px;font-weight:500;color:#888;padding:3px 8px;}
+.row-near td{background:rgba(239,159,39,0.06)!important;}
+.row-near td:nth-child(1),.row-near td:nth-child(2){background:rgba(239,159,39,0.06)!important;}
+.row-over td{background:rgba(226,75,74,0.06)!important;}
+.row-over td:nth-child(1),.row-over td:nth-child(2){background:rgba(226,75,74,0.06)!important;}
+.row-visit td{background:rgba(127,119,221,0.04)!important;}
+.row-visit td:nth-child(1),.row-visit td:nth-child(2){background:rgba(127,119,221,0.04)!important;}
+.visit-badge-cell{display:inline-flex;align-items:center;font-size:9px;font-weight:500;padding:2px 7px;border-radius:10px;background:#EEEDFE;color:#3C3489;border:0.5px solid #AFA9EC;white-space:nowrap;}
+/* ─── ページネーション ─── */
+.pager{display:flex;align-items:center;gap:5px;margin-top:0.6rem;flex-wrap:wrap;}
+.pager button{font-size:11px;padding:4px 10px;border-radius:8px;border:0.5px solid #ccc;background:#fff;color:#1a1a1a;cursor:pointer;}
+.pager button:hover{background:#f0f0ee;}
+.pager button.cur{background:#E6F1FB;color:#185FA5;border-color:#B5D4F4;}
+.pager button:disabled{opacity:0.35;cursor:default;}
+.pager span{font-size:11px;color:#888;}
+/* ─── モーダル ─── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.45);display:flex;align-items:center;justify-content:center;z-index:100;padding:1rem;}
+.modal{background:#fff;border-radius:12px;border:0.5px solid #ddd;padding:1.1rem;width:100%;max-width:340px;max-height:90vh;overflow-y:auto;}
+.modal h3{font-size:14px;font-weight:500;margin-bottom:0.7rem;}
+.modal label{display:block;font-size:11px;color:#888;margin:6px 0 2px;}
+.modal input,.modal select{width:100%;font-size:13px;padding:6px 8px;border-radius:8px;border:0.5px solid #ccc;background:#fff;color:#1a1a1a;}
+.modal .row2{display:flex;gap:6px;}
+.modal .row2>div{flex:1;min-width:0;}
+.modal-section{margin-top:10px;padding-top:10px;border-top:0.5px solid #eee;}
+.modal-section-title{font-size:11px;font-weight:500;color:#534AB7;margin-bottom:5px;}
+.visit-toggle{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.visit-toggle input[type=checkbox]{width:16px;height:16px;accent-color:#7F77DD;}
+.modal-btns{display:flex;gap:8px;margin-top:0.8rem;justify-content:flex-end;}
+.modal-btns button{font-size:13px;padding:6px 16px;border-radius:8px;border:0.5px solid #ccc;background:#fff;color:#1a1a1a;cursor:pointer;}
+.modal-btns .save{background:#E6F1FB;color:#185FA5;border-color:#B5D4F4;}
+/* ─── トースト ─── */
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#2C2C2A;color:#fff;font-size:12px;padding:8px 18px;border-radius:8px;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:200;white-space:nowrap;}
+.toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="header screen-only">
+    <h1>歯科技工 工程管理表</h1>
+    <input type="month" id="monthPicker"/>
+    <select id="filterClinic"><option value="">全医院</option></select>
+    <select id="filterStatus"><option value="">全ステータス</option><option>受注</option><option>製作中</option><option>検品</option><option>納品済</option><option>遅延</option></select>
+    <button id="btnIncomplete" class="btn-toggle" onclick="toggleF('incomplete')">未完了のみ</button>
+    <button id="btnVisitF" class="btn-toggle btn-visit-f" onclick="toggleF('visit')">立ち会いのみ</button>
+    <button class="btn-add" onclick="openModal()">＋ 案件追加</button>
+    <button class="btn-excel" onclick="exportExcel()">Excel書き出し</button>
+    <button class="btn-print" onclick="window.print()">印刷</button>
+  </div>
+  <div class="legend screen-only">
+    <span class="leg"><span class="leg-dot" style="background:#888780;"></span>受注</span>
+    <span class="leg"><span class="leg-dot" style="background:#378ADD;"></span>製作中</span>
+    <span class="leg"><span class="leg-dot" style="background:#EF9F27;"></span>検品</span>
+    <span class="leg"><span class="leg-dot" style="background:#639922;"></span>納品済</span>
+    <span class="leg"><span class="leg-dot" style="background:#E24B4A;"></span>遅延</span>
+    <span class="leg"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#7F77DD;margin-right:3px;"></span>立ち会い</span>
+    <span class="hint">← 納品期限・医院名は固定スクロール</span>
+  </div>
+  <div class="summary-scroll screen-only"><div class="summary-bar" id="summaryBar"></div></div>
+  <div id="visitAlertSection"></div>
+  <div id="alertSection"></div>
+  <div class="tbl-outer"><div id="tblWrap"></div></div>
+  <div class="pager screen-only" id="pager"></div>
+</div>
+
+<!-- モーダル -->
+<div id="modal" class="modal-bg" style="display:none;">
+<div class="modal">
+  <h3>案件を追加</h3>
+  <label>医院名</label><input id="m-clinic" placeholder="例: さくら歯科"/>
+  <label>患者ID</label><input id="m-patient" placeholder="例: P-042"/>
+  <label>補綴物の種類</label>
+  <select id="m-proc"><option>クラウン</option><option>ブリッジ</option><option>義歯</option><option>インレー</option><option>その他</option></select>
+  <label>受注日</label><input type="date" id="m-start"/>
+  <div class="row2">
+    <div><label>納品期限</label><input type="date" id="m-end"/></div>
+    <div><label>納品時刻</label><input type="time" id="m-time" value="17:00"/></div>
+  </div>
+  <label>ステータス</label>
+  <select id="m-status"><option>受注</option><option>製作中</option><option>検品</option><option>納品済</option><option>遅延</option></select>
+  <div class="modal-section">
+    <div class="modal-section-title">立ち会い</div>
+    <div class="visit-toggle">
+      <input type="checkbox" id="m-visit" onchange="toggleVisitFields()"/>
+      <label for="m-visit" style="font-size:13px;color:#1a1a1a;margin:0;cursor:pointer;">立ち会いあり</label>
+    </div>
+    <div id="visitFields" style="display:none;">
+      <div class="row2">
+        <div><label>立ち会い日</label><input type="date" id="m-vdate"/></div>
+        <div><label>立ち会い時刻</label><input type="time" id="m-vtime" value="10:00"/></div>
+      </div>
+      <label>備考（任意）</label>
+      <input id="m-vnote" placeholder="例: 院長立ち会い・試適"/>
+    </div>
+  </div>
+  <div class="modal-btns">
+    <button onclick="closeModal()">キャンセル</button>
+    <button class="save" onclick="saveCase()">保存</button>
+  </div>
+</div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const SC={受注:"#888780",製作中:"#378ADD",検品:"#EF9F27",納品済:"#639922",遅延:"#E24B4A"};
+const PC={クラウン:"pc",ブリッジ:"pb",義歯:"pd",インレー:"pi",その他:"po"};
+const PAGE=20;
+let page=0,incompleteOnly=false,visitOnly=false;
+function pad2(n){return String(n).padStart(2,"0");}
+function showToast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2500);}
+
+// ★ 実際のデータはここに入力してください（サンプルデータ入り）
+let cases=[
+  {id:1,clinic:"さくら歯科",patient:"P-001",proc:"クラウン",start:"2025-04-03",end:"2025-04-14",time:"17:00",status:"製作中",visit:false,vdate:null,vtime:null,vnote:""},
+  {id:2,clinic:"みどり歯科",patient:"P-002",proc:"ブリッジ",start:"2025-04-05",end:"2025-04-16",time:"16:00",status:"製作中",visit:true,vdate:"2025-04-13",vtime:"10:00",vnote:"院長立ち会い・試適"},
+  {id:3,clinic:"ひまわり歯科",patient:"P-003",proc:"義歯",start:"2025-04-08",end:"2025-04-18",time:"17:00",status:"検品",visit:false,vdate:null,vtime:null,vnote:""},
+  {id:4,clinic:"青山デンタル",patient:"P-004",proc:"インレー",start:"2025-04-10",end:"2025-04-20",time:"15:00",status:"受注",visit:true,vdate:"2025-04-19",vtime:"14:00",vnote:"セット確認"},
+  {id:5,clinic:"さくら歯科",patient:"P-005",proc:"クラウン",start:"2025-04-12",end:"2025-04-22",time:"17:00",status:"受注",visit:false,vdate:null,vtime:null,vnote:""},
+];
+let nextId=6;
+
+function getTodayStr(){return new Date().toISOString().slice(0,10);}
+function getNowTime(){const n=new Date();return pad2(n.getHours())+":"+pad2(n.getMinutes());}
+
+function getYM(){return document.getElementById("monthPicker").value||(new Date().toISOString().slice(0,7));}
+function daysInMonth(ym){const[y,m]=ym.split("-").map(Number);return new Date(y,m,0).getDate();}
+function dow(ym,d){const[y,m]=ym.split("-").map(Number);return new Date(y,m-1,d).getDay();}
+function diffMins(c){const tod=getTodayStr(),now=getNowTime();return Math.round((new Date(`${c.end}T${c.time||"17:00"}`)-new Date(`${tod}T${now}`))/60000);}
+function diffMinsV(c){if(!c.vdate||!c.vtime)return null;const tod=getTodayStr(),now=getNowTime();return Math.round((new Date(`${c.vdate}T${c.vtime}`)-new Date(`${tod}T${now}`))/60000);}
+function fmtR(mins){
+  if(mins===null)return"";
+  if(mins<0){const h=Math.floor(-mins/60),m=-mins%60;return h>0?`超過${h}時間${m?m+"分":""}`:`超過${-mins}分`;}
+  if(mins<60)return`残${mins}分`;
+  if(mins<1440)return`残${Math.floor(mins/60)}時間${mins%60?mins%60+"分":""}`;
+  return`残${Math.floor(mins/1440)}日`;
+}
+function annotate(list){
+  return list.map(c=>{
+    const mins=diffMins(c);
+    const over=c.status!=="納品済"&&mins<0;
+    const near=!over&&c.status!=="納品済"&&mins>=0&&mins<=4320;
+    const vmins=diffMinsV(c);
+    const vover=c.visit&&vmins!==null&&vmins<0;
+    const vnear=c.visit&&!vover&&vmins!==null&&vmins>=0&&vmins<=1440;
+    return{...c,_over:over,_near:near,_mins:mins,_vmins:vmins,_vover:vover,_vnear:vnear};
+  }).sort((a,b)=>`${a.end}T${a.time||"17:00"}`.localeCompare(`${b.end}T${b.time||"17:00"}`));
+}
+function getFiltered(){
+  const fc=document.getElementById("filterClinic").value;
+  const fs=document.getElementById("filterStatus").value;
+  return cases.filter(c=>{
+    if(fc&&c.clinic!==fc)return false;
+    if(fs&&c.status!==fs)return false;
+    if(incompleteOnly&&c.status==="納品済")return false;
+    if(visitOnly&&!c.visit)return false;
+    return true;
+  });
+}
+function toggleF(type){
+  if(type==="incomplete"){incompleteOnly=!incompleteOnly;document.getElementById("btnIncomplete").classList.toggle("active",incompleteOnly);}
+  else{visitOnly=!visitOnly;document.getElementById("btnVisitF").classList.toggle("active",visitOnly);}
+  page=0;render();
+}
+function toggleVisitFields(){document.getElementById("visitFields").style.display=document.getElementById("m-visit").checked?"block":"none";}
+
+function render(){
+  const ym=getYM();
+  const[y,m]=ym.split("-").map(Number);
+  const days=daysInMonth(ym);
+  const clinics=[...new Set(cases.map(c=>c.clinic))].sort();
+  const sel=document.getElementById("filterClinic");
+  const cur=sel.value;
+  sel.innerHTML='<option value="">全医院</option>';
+  clinics.forEach(cl=>{const o=document.createElement("option");o.value=cl;o.textContent=cl;sel.appendChild(o);});
+  sel.value=cur;
+
+  const allAnn=annotate(cases);
+  document.getElementById("summaryBar").innerHTML=
+    `<div class="s-card"><strong>${cases.length}</strong>総案件</div>`+
+    `<div class="s-card"><strong style="color:#378ADD;">${cases.filter(c=>c.status==="製作中").length}</strong>製作中</div>`+
+    `<div class="s-card"><strong style="color:#7F77DD;">${cases.filter(c=>c.visit).length}</strong>立ち会い</div>`+
+    `<div class="s-card"><strong style="color:#EF9F27;">${allAnn.filter(c=>c._near).length}</strong>3日以内</div>`+
+    `<div class="s-card"><strong style="color:#E24B4A;">${allAnn.filter(c=>c._over).length}</strong>遅延</div>`+
+    `<div class="s-card"><strong style="color:#639922;">${cases.filter(c=>c.status==="納品済").length}</strong>納品済</div>`;
+
+  const vurg=allAnn.filter(c=>c.visit&&(c._vover||c._vnear));
+  let vhtml="";
+  if(vurg.length){
+    vhtml=`<div class="visit-alert-section screen-only"><div class="visit-alert-title">立ち会い予定 ${vurg.length}件（当日・翌日）</div>`;
+    vurg.forEach(c=>{
+      vhtml+=`<div class="visit-alert-row">
+        <span class="days-badge" style="background:${c._vover?"#E24B4A":"#7F77DD"};color:#fff;">${fmtR(c._vmins)}</span>
+        <span style="font-weight:500;">${c.vdate.slice(5).replace("-","/")} <span class="time-chip">${c.vtime}</span></span>
+        <span>${c.clinic}</span><span style="color:#888;">${c.patient}</span>
+        <span class="pill ${PC[c.proc]||"po"}">${c.proc}</span>
+        ${c.vnote?`<span style="font-size:10px;color:#888;">${c.vnote}</span>`:""}
+      </div>`;
+    });
+    vhtml+="</div>";
+  }
+  document.getElementById("visitAlertSection").innerHTML=vhtml;
+
+  const urg=allAnn.filter(c=>c._over||c._near);
+  let ahtml="";
+  if(urg.length){
+    ahtml=`<div class="alert-section screen-only"><div class="alert-title">要注意案件 ${urg.length}件（期限超過・3日以内）</div>`;
+    urg.forEach(c=>{
+      ahtml+=`<div class="alert-row">
+        <span class="days-badge" style="background:${c._over?"#E24B4A":"#EF9F27"};color:#fff;">${fmtR(c._mins)}</span>
+        <span style="font-weight:500;">${c.end.slice(5).replace("-","/")} <span class="time-chip">${c.time||"17:00"}</span></span>
+        <span>${c.clinic}</span><span style="color:#888;">${c.patient}</span>
+        <span class="pill ${PC[c.proc]||"po"}">${c.proc}</span>
+        ${c.visit?`<span class="visit-badge-sm">立ち会い ${c.vdate?c.vdate.slice(5).replace("-","/")+" "+c.vtime:""}</span>`:""}
+        <span style="font-size:10px;color:${SC[c._over?"遅延":c.status]};font-weight:500;">${c._over?"遅延":c.status}</span>
+      </div>`;
+    });
+    ahtml+="</div>";
+  }
+  document.getElementById("alertSection").innerHTML=ahtml;
+
+  const filtered=annotate(getFiltered());
+  const totalPages=Math.max(1,Math.ceil(filtered.length/PAGE));
+  if(page>=totalPages)page=totalPages-1;
+  const pageItems=filtered.slice(page*PAGE,(page+1)*PAGE);
+
+  let html='<table><thead><tr>';
+  html+='<th style="min-width:90px;">納品期限</th><th style="min-width:72px;">医院名</th>';
+  html+='<th style="min-width:46px;">患者ID</th><th style="min-width:56px;">補綴物</th><th style="min-width:46px;">状況</th><th style="min-width:120px;">立ち会い</th>';
+  for(let d=1;d<=days;d++){
+    const w=dow(ym,d);
+    const c=w===0?"#E24B4A":w===6?"#378ADD":"#aaa";
+    html+=`<th class="dc" style="color:${c};">${d}</th>`;
+  }
+  html+='<th class="screen-only" style="width:16px;"></th></tr></thead><tbody>';
+
+  let prevGrp="";
+  pageItems.forEach(c=>{
+    const grp=c._over?"⚠ 遅延・期限超過":c._near?"まもなく納品（3日以内）":"通常案件";
+    if(grp!==prevGrp){html+=`<tr class="sec-hd"><td colspan="${days+7}">${grp}</td></tr>`;prevGrp=grp;}
+    const ds=c._over?"遅延":c.status;
+    const col=SC[ds]||"#888780";
+    const badge=PC[c.proc]||"po";
+    const s=new Date(c.start),e=new Date(c.end);
+    const ms=new Date(y,m-1,1),me=new Date(y,m-1,days);
+    const inMonth=!(e<ms||s>me);
+    const bs=s<ms?1:s.getDate(),be=e>me?days:e.getDate();
+    const vdateInMonth=c.visit&&c.vdate&&c.vdate.startsWith(ym);
+    const vday=vdateInMonth?parseInt(c.vdate.slice(8)):null;
+    const rowCls=c._over?"row-over":c.visit?"row-visit":c._near?"row-near":"";
+
+    html+=`<tr class="${rowCls}">`;
+    html+=`<td style="font-weight:500;font-size:11px;">${c.end.slice(5).replace("-","/")} <span class="time-chip">${c.time||"17:00"}</span>${c._over?'<span style="color:#E24B4A;font-size:9px;margin-left:2px;">超過</span>':""}</td>`;
+    html+=`<td style="font-size:11px;">${c.clinic}</td>`;
+    html+=`<td style="font-size:11px;">${c.patient}</td>`;
+    html+=`<td><span class="pill ${badge}">${c.proc}</span></td>`;
+    html+=`<td><span class="status-dot" style="background:${col};"></span><span style="font-size:10px;color:${col};font-weight:500;">${ds}</span></td>`;
+    if(c.visit&&c.vdate){
+      const vbg=c._vover?"#FCEBEB":"#EEEDFE",vtxt=c._vover?"#A32D2D":"#3C3489",vbd=c._vover?"#F7C1C1":"#AFA9EC";
+      html+=`<td><span class="visit-badge-cell" style="background:${vbg};color:${vtxt};border-color:${vbd};">${c.vdate.slice(5).replace("-","/")} ${c.vtime}${c.vnote?" · "+c.vnote:""}</span></td>`;
+    } else {
+      html+=`<td style="color:#ccc;font-size:10px;">—</td>`;
+    }
+    for(let d=1;d<=days;d++){
+      const ds2=`${ym}-${pad2(d)}`;
+      const isToday=ds2===getTodayStr();
+      const w=dow(ym,d);
+      const wkBg=w===0?"rgba(226,75,74,0.04)":w===6?"rgba(55,138,221,0.04)":"";
+      const tdBg=isToday?"rgba(226,75,74,0.1)":wkBg;
+      let content="";
+      if(inMonth&&d>=bs&&d<=be){
+        const r=`${d===bs?"2px 0 0 2px":"0"} ${d===be?"2px 2px 0 0":"0"}`;
+        content=`<div class="bar" style="background:${col};border-radius:${r};width:100%;position:relative;">`;
+        if(vday===d)content+=`<div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:7px;height:7px;border-radius:50%;background:#fff;border:1.5px solid #7F77DD;z-index:2;"></div>`;
+        content+=`</div>`;
+      } else if(vday===d){
+        content=`<div style="width:9px;height:9px;border-radius:50%;background:#7F77DD;margin:auto;"></div>`;
+      }
+      const todayMark=isToday&&!content?`<div style="width:1.5px;height:12px;background:#E24B4A;margin:auto;border-radius:1px;"></div>`:"";
+      html+=`<td class="dc" style="background:${tdBg};position:relative;">${content}${todayMark}</td>`;
+    }
+    html+=`<td class="screen-only"><button class="del-btn" onclick="deleteCase(${c.id})">×</button></td>`;
+    html+="</tr>";
+  });
+  if(!pageItems.length)html+=`<tr><td colspan="${days+7}" style="text-align:center;padding:1.5rem;color:#aaa;font-size:12px;">該当する案件がありません</td></tr>`;
+  html+="</tbody></table>";
+  document.getElementById("tblWrap").innerHTML=html;
+
+  let pg=`<span>${filtered.length}件中 ${filtered.length?page*PAGE+1:0}〜${Math.min((page+1)*PAGE,filtered.length)}件</span>`;
+  pg+=`<button onclick="goPage(${page-1})" ${page===0?"disabled":""}>前へ</button>`;
+  for(let p=0;p<Math.max(1,Math.ceil(filtered.length/PAGE));p++){
+    const totalP=Math.max(1,Math.ceil(filtered.length/PAGE));
+    if(totalP>8&&p>1&&p<totalP-2&&Math.abs(p-page)>1){if(p===2||p===totalP-3)pg+="<span>…</span>";continue;}
+    pg+=`<button class="${p===page?"cur":""}" onclick="goPage(${p})">${p+1}</button>`;
+  }
+  pg+=`<button onclick="goPage(${Math.max(1,Math.ceil(filtered.length/PAGE))-1})" ${page>=Math.max(1,Math.ceil(filtered.length/PAGE))-1?"disabled":""}>次へ</button>`;
+  document.getElementById("pager").innerHTML=pg;
+}
+
+function goPage(p){page=p;render();}
+function openModal(){
+  const ym=getYM();
+  const today=getTodayStr();
+  document.getElementById("m-start").value=today;
+  document.getElementById("m-end").value=ym+"-28";
+  document.getElementById("m-time").value="17:00";
+  document.getElementById("m-clinic").value="";
+  document.getElementById("m-patient").value="";
+  document.getElementById("m-visit").checked=false;
+  document.getElementById("m-vdate").value="";
+  document.getElementById("m-vtime").value="10:00";
+  document.getElementById("m-vnote").value="";
+  document.getElementById("visitFields").style.display="none";
+  document.getElementById("modal").style.display="flex";
+}
+function closeModal(){document.getElementById("modal").style.display="none";}
+function saveCase(){
+  const clinic=document.getElementById("m-clinic").value.trim();
+  const patient=document.getElementById("m-patient").value.trim();
+  if(!clinic||!patient){alert("医院名と患者IDを入力してください");return;}
+  const hasVisit=document.getElementById("m-visit").checked;
+  cases.push({id:nextId++,clinic,patient,
+    proc:document.getElementById("m-proc").value,
+    start:document.getElementById("m-start").value,
+    end:document.getElementById("m-end").value,
+    time:document.getElementById("m-time").value||"17:00",
+    status:document.getElementById("m-status").value,
+    visit:hasVisit,
+    vdate:hasVisit?document.getElementById("m-vdate").value:null,
+    vtime:hasVisit?document.getElementById("m-vtime").value:null,
+    vnote:hasVisit?document.getElementById("m-vnote").value:""});
+  closeModal();page=0;render();
+  showToast("案件を追加しました");
+}
+function deleteCase(id){if(!confirm("削除しますか？"))return;cases=cases.filter(c=>c.id!==id);render();}
+
+function exportExcel(){
+  const ym=getYM();const[y,m]=ym.split("-").map(Number);const days=daysInMonth(ym);
+  const sorted=annotate(cases);const wb=XLSX.utils.book_new();
+  const lh=["納品期限","納品時刻","医院名","患者ID","補綴物","ステータス","受注日","立ち会い","立ち会い日","立ち会い時刻","備考"];
+  const lr=sorted.map(c=>[c.end,c.time||"17:00",c.clinic,c.patient,c.proc,c._over?"遅延":c.status,c.start,c.visit?"あり":"",c.vdate||"",c.vtime||"",c.vnote||""]);
+  const ws1=XLSX.utils.aoa_to_sheet([lh,...lr]);
+  ws1["!cols"]=[{wch:12},{wch:8},{wch:14},{wch:10},{wch:10},{wch:8},{wch:12},{wch:8},{wch:12},{wch:8},{wch:18}];
+  XLSX.utils.book_append_sheet(wb,ws1,"案件一覧");
+  const gh=["納品期限","納品時刻","医院名","患者ID","補綴物","状況","立ち会い",...Array.from({length:days},(_,i)=>`${m}/${i+1}`)];
+  const gr=sorted.map(c=>{
+    const s=new Date(c.start),e=new Date(c.end);
+    const cells=[c.end,c.time||"17:00",c.clinic,c.patient,c.proc,c._over?"遅延":c.status,c.visit?`${c.vdate||""} ${c.vtime||""}`.trim():""];
+    for(let d=1;d<=days;d++){const cur=new Date(y,m-1,d);cells.push(c.visit&&c.vdate===`${ym}-${pad2(d)}`?"●":cur>=s&&cur<=e?"■":"");}
+    return cells;
+  });
+  const ws2=XLSX.utils.aoa_to_sheet([gh,...gr]);
+  ws2["!cols"]=[{wch:12},{wch:8},{wch:14},{wch:10},{wch:10},{wch:8},{wch:14},...Array(days).fill({wch:3})];
+  XLSX.utils.book_append_sheet(wb,ws2,"ガントチャート");
+  XLSX.writeFile(wb,`歯科技工工程管理_${ym}.xlsx`);
+  showToast("Excelファイルをダウンロードしました");
+}
+
+// 初期化
+const ym0=new Date().toISOString().slice(0,7);
+document.getElementById("monthPicker").value=ym0;
+document.getElementById("monthPicker").addEventListener("change",()=>{page=0;render();});
+document.getElementById("filterClinic").addEventListener("change",()=>{page=0;render();});
+document.getElementById("filterStatus").addEventListener("change",()=>{page=0;render();});
+render();
+</script>
+</body>
+</html>
