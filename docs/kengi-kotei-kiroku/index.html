@@ -12,7 +12,10 @@
    PICTURE: 動いている工程のカードと、押しやすい工程ボタン。
    COLOUR and TYPE: 紙の白、墨、手作業の緑、機械まかせの青。BIZ UDPゴシック＋数字は手書き風Klee One。
    LAYOUT: 上にタブ、1列の記録画面。スマホ片手で押せる大きさ。 */
-:root{color-scheme:light dark;--bg:light-dark(#f6f5f0,#191b1a);--paper:light-dark(#fffefa,#222523);--ink:light-dark(#1d2024,#e8e6df);--sub:light-dark(#6a6d70,#a3a39c);--rule:light-dark(#dfe3e6,#353a37);--green:light-dark(#2b7a4b,#6cc391);--red:light-dark(#c62f27,#ff7a6e);--redbg:light-dark(#fdecea,#3a2422);--yel:light-dark(#fff3c4,#4a4120);--yelink:light-dark(#7a5a00,#f3d77a);--blue:light-dark(#2c5f9e,#8db6ec);--bluebg:light-dark(#e8f0fa,#22303f)}
+:root{color-scheme:light dark;--bg:#f6f5f0;--paper:#fffefa;--ink:#1d2024;--sub:#6a6d70;--rule:#dfe3e6;--green:#2b7a4b;--red:#c62f27;--redbg:#fdecea;--yel:#fff3c4;--yelink:#7a5a00;--blue:#2c5f9e;--bluebg:#e8f0fa}
+@media (prefers-color-scheme:dark){:root{--bg:#191b1a;--paper:#222523;--ink:#e8e6df;--sub:#a3a39c;--rule:#353a37;--green:#6cc391;--red:#ff7a6e;--redbg:#3a2422;--yel:#4a4120;--yelink:#f3d77a;--blue:#8db6ec;--bluebg:#22303f}}
+:root[data-theme=light]{--bg:#f6f5f0;--paper:#fffefa;--ink:#1d2024;--sub:#6a6d70;--rule:#dfe3e6;--green:#2b7a4b;--red:#c62f27;--redbg:#fdecea;--yel:#fff3c4;--yelink:#7a5a00;--blue:#2c5f9e;--bluebg:#e8f0fa}:root[data-theme=dark]{--bg:#191b1a;--paper:#222523;--ink:#e8e6df;--sub:#a3a39c;--rule:#353a37;--green:#6cc391;--red:#ff7a6e;--redbg:#3a2422;--yel:#4a4120;--yelink:#f3d77a;--blue:#8db6ec;--bluebg:#22303f}
+@supports (color:light-dark(#000,#fff)){:root,:root[data-theme]{--bg:light-dark(#f6f5f0,#191b1a);--paper:light-dark(#fffefa,#222523);--ink:light-dark(#1d2024,#e8e6df);--sub:light-dark(#6a6d70,#a3a39c);--rule:light-dark(#dfe3e6,#353a37);--green:light-dark(#2b7a4b,#6cc391);--red:light-dark(#c62f27,#ff7a6e);--redbg:light-dark(#fdecea,#3a2422);--yel:light-dark(#fff3c4,#4a4120);--yelink:light-dark(#7a5a00,#f3d77a);--blue:light-dark(#2c5f9e,#8db6ec);--bluebg:light-dark(#e8f0fa,#22303f)}}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "BIZ UDPGothic","Hiragino Sans","Yu Gothic",sans-serif;overflow-x:clip}
@@ -53,7 +56,7 @@ main{padding:16px max(3vw,12px) 64px;max-width:760px;margin:0 auto}
 .warnbox{background:var(--yel);color:var(--yelink);padding:10px 14px;border-radius:8px;font-size:14px;margin-bottom:12px}
 </style>
 <header class="top">
-  <div class="brand"><h1>技工工程管理記録（香川県技版）</h1><span class="st">ver 1.1</span><span class="st" id="st"></span></div>
+  <div class="brand"><h1>技工工程管理記録（香川県技版）</h1><span class="st">ver 1.2</span><span class="st" id="st"></span></div>
   <nav class="tabs" id="tabs"><a href="#kiroku">記録</a><a href="#shukei">集計</a><a href="#botan">工程ボタン</a><a href="#kakidashi">書き出し</a></nav>
 </header>
 
